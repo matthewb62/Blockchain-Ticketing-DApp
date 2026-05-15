@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TicketToken — Blockchain Ticketing on Sepolia</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* ── Hero ───────────────────────────────────────────────── */
+    .hero {
+      padding: 3.5rem 0 2.5rem;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--green);
+      background: var(--green-pale);
+      border: 1px solid var(--green-border);
+      border-radius: 999px;
+      padding: 0.25rem 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .hero-eyebrow-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2.5s ease infinite;
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(2.25rem, 5vw, 3.25rem);
+      color: var(--bark);
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      margin-bottom: 1rem;
+      max-width: 560px;
+    }
+
+    .hero-title em {
+      font-style: italic;
+      color: var(--green);
+    }
+
+    .hero-body {
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      color: var(--bark-mid);
+      line-height: 1.8;
+      max-width: 480px;
+      margin-bottom: 2rem;
+    }
+
+    .hero-meta {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .hero-meta-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--bark-light);
+      letter-spacing: 0.05em;
+    }
+
+    .hero-meta-item strong {
+      color: var(--bark-mid);
+      font-weight: 500;
+    }
+
+    /* ── Divider rule ───────────────────────────────────────── */
+    .section-rule {
+      border: none;
+      border-top: 1px solid var(--bark-rule);
+      margin: 0 0 2.25rem;
+    }
+
+    /* ── Section label ──────────────────────────────────────── */
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 0.63rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--bark-light);
+      margin-bottom: 1.25rem;
+      display: block;
+    }
+
+    /* ── Step cards ─────────────────────────────────────────── */
+    .steps {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.85rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .step-card {
+      display: block;
+      text-decoration: none;
+      background: var(--bg-panel);
+      border: 1px solid var(--bark-rule);
+      border-radius: var(--radius-xl);
+      padding: 1.4rem 1.5rem;
+      transition: border-color var(--transition), box-shadow var(--transition),
+                  transform var(--transition), background var(--transition);
+      animation: fadeUp 0.45s ease both;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Staggered animation delays */
+    .step-card:nth-child(1) { animation-delay: 0.05s; }
+    .step-card:nth-child(2) { animation-delay: 0.1s;  }
+    .step-card:nth-child(3) { animation-delay: 0.15s; }
+    .step-card:nth-child(4) { animation-delay: 0.2s;  }
+
+    .step-card:hover {
+      border-color: var(--green-border);
+      background: var(--green-pale);
+      box-shadow: 0 4px 20px rgba(58,102,68,0.1);
+      transform: translateY(-2px);
+    }
+
+    .step-card:active {
+      transform: translateY(0);
+    }
+
+    /* Step number badge */
+    .step-number {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.12em;
+      color: var(--green);
+      background: var(--green-pale);
+      border: 1px solid var(--green-border);
+      border-radius: var(--radius);
+      padding: 0.15rem 0.5rem;
+      display: inline-block;
+      margin-bottom: 0.85rem;
+    }
+
+    .step-card:hover .step-number {
+      background: #fff;
+    }
+
+    .step-icon {
+      font-size: 1.5rem;
+      line-height: 1;
+      margin-bottom: 0.6rem;
+      display: block;
+    }
+
+    .step-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--bark);
+      margin-bottom: 0.35rem;
+      line-height: 1.2;
+    }
+
+    .step-card:hover .step-title { color: var(--green); }
+
+    .step-desc {
+      font-family: var(--font-body);
+      font-size: 0.78rem;
+      color: var(--bark-mid);
+      line-height: 1.65;
+    }
+
+    /* Arrow cue */
+    .step-arrow {
+      position: absolute;
+      bottom: 1.2rem;
+      right: 1.3rem;
+      font-size: 0.85rem;
+      color: var(--bark-rule);
+      transition: color var(--transition), transform var(--transition);
+    }
+
+    .step-card:hover .step-arrow {
+      color: var(--green);
+      transform: translateX(3px);
+    }
+
+    /* ── Tech note strip ────────────────────────────────────── */
+    .tech-strip {
+      background: var(--bg-deep);
+      border: 1px solid var(--bark-rule);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.35rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      animation: fadeUp 0.45s ease both;
+      animation-delay: 0.25s;
+    }
+
+    .tech-strip-label {
+      font-family: var(--font-mono);
+      font-size: 0.63rem;
+      color: var(--bark-light);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .tech-tags {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .tech-tag {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      color: var(--bark-mid);
+      background: var(--bg-panel);
+      border: 1px solid var(--bark-rule);
+      border-radius: var(--radius);
+      padding: 0.2rem 0.6rem;
+      letter-spacing: 0.04em;
+    }
+
+    @media (max-width: 560px) {
+      .steps { grid-template-columns: 1fr; }
+      .hero-title { font-size: 2rem; }
+      .tech-strip { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================
+       HEADER
+       ========================================================= -->
+  <header class="site-header">
+    <a class="header-brand" href="index.html">
+      <div class="header-brand-mark">ST</div>
+      <span class="header-brand-name">TicketToken</span>
+      <span class="header-brand-tag">Sepolia</span>
+    </a>
+    <nav class="site-nav">
+      <a class="nav-link" href="pages/create-wallet.html">Create Wallet</a>
+      <a class="nav-link" href="pages/check-balance.html">Balance</a>
+      <a class="nav-link" href="pages/purchase-ticket.html">Purchase</a>
+      <a class="nav-link" href="pages/transfer-tokens.html">Transfer</a>
+    </nav>
+  </header>
+
+  <!-- =========================================================
+       MAIN
+       ========================================================= -->
+  <main class="page-wrapper">
+
+    <!-- ── Hero ───────────────────────────────────────────────── -->
+    <section class="hero">
+      <div class="hero-eyebrow">
+        <span class="hero-eyebrow-dot"></span>
+        Live on Sepolia Testnet
+      </div>
+
+      <h1 class="hero-title">
+        Blockchain ticketing,<br>
+        <em>from first principles.</em>
+      </h1>
+
+      <p class="hero-body">
+        TicketToken is a minimal ERC-20 DApp built without frameworks or
+        abstraction layers. Wallets, balances, purchases and redemptions
+        are all handled on-chain — fully transparent and verifiable on
+        Sepolia Etherscan.
+      </p>
+
+      <div class="hero-meta">
+        <div class="hero-meta-item">
+          <span>Contract</span>
+          <strong>0x2dEe...D3C4</strong>
+        </div>
+        <div class="hero-meta-item">
+          <span>Token</span>
+          <strong>STKT · SETHTicket</strong>
+        </div>
+        <div class="hero-meta-item">
+          <span>Supply</span>
+          <strong>1,000,000 STKT</strong>
+        </div>
+      </div>
+    </section>
+
+    <hr class="section-rule" />
+
+    <!-- ── Four-step flow ─────────────────────────────────────── -->
+    <span class="section-label">Four-step flow</span>
+
+    <div class="steps">
+
+      <a class="step-card" href="pages/create-wallet.html">
+        <span class="step-number">01</span>
+        <span class="step-icon">🔑</span>
+        <div class="step-title">Create Wallet</div>
+        <p class="step-desc">
+          Generate a fresh Ethereum keypair in your browser.
+          Download an encrypted keystore file for safe storage.
+        </p>
+        <span class="step-arrow">→</span>
+      </a>
+
+      <a class="step-card" href="pages/check-balance.html">
+        <span class="step-number">02</span>
+        <span class="step-icon">📊</span>
+        <div class="step-title">Check Balance</div>
+        <p class="step-desc">
+          View balances as an attendee, verify entry as a doorman,
+          or monitor ticket inventory as the venue.
+        </p>
+        <span class="step-arrow">→</span>
+      </a>
+
+      <a class="step-card" href="pages/purchase-ticket.html">
+        <span class="step-number">03</span>
+        <span class="step-icon">🎟️</span>
+        <div class="step-title">Buy Tickets</div>
+        <p class="step-desc">
+          Purchase up to 10 STKT tickets per transaction.
+          MetaMask signs and broadcasts the payable contract call.
+        </p>
+        <span class="step-arrow">→</span>
+      </a>
+
+      <a class="step-card" href="pages/transfer-tokens.html">
+        <span class="step-number">04</span>
+        <span class="step-icon">🚪</span>
+        <div class="step-title">Redeem Tickets</div>
+        <p class="step-desc">
+          Transfer tokens back to the contract to simulate door
+          redemption. Both balances update on-chain, permanently.
+        </p>
+        <span class="step-arrow">→</span>
+      </a>
+
+    </div>
+
+    <!-- ── Tech stack strip ───────────────────────────────────── -->
+    <div class="tech-strip">
+      <span class="tech-strip-label">Built with</span>
+      <div class="tech-tags">
+        <span class="tech-tag">Solidity ^0.8.20</span>
+        <span class="tech-tag">ERC-20</span>
+        <span class="tech-tag">ethers.js v6</span>
+        <span class="tech-tag">MetaMask</span>
+        <span class="tech-tag">Sepolia Testnet</span>
+        <span class="tech-tag">Vanilla JS</span>
+        <span class="tech-tag">No bundler</span>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- =========================================================
+       FOOTER
+       ========================================================= -->
+  <footer class="site-footer">
+    <span class="footer-text">TicketToken DApp — University Project</span>
+    <div class="footer-network">
+      <span class="network-dot"></span>
+      <span>Sepolia Testnet</span>
+    </div>
+  </footer>
+
+</body>
+</html>

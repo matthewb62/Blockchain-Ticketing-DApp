@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Check Balance — TicketToken DApp</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    /* ── Role Selector ─────────────────────────────────────── */
+    .role-selector {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .role-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 1rem 0.75rem;
+      background: var(--bg-panel);
+      border: 2px solid var(--bark-rule);
+      border-radius: var(--radius-lg);
+      cursor: pointer;
+      transition: border-color var(--transition), background var(--transition),
+                  box-shadow var(--transition), transform var(--transition);
+      font-family: var(--font-body);
+      text-align: center;
+    }
+
+    .role-btn:hover {
+      border-color: var(--green-border);
+      background: var(--green-pale);
+    }
+
+    .role-btn.active {
+      border-color: var(--green);
+      background: var(--green-pale);
+      box-shadow: 0 2px 12px rgba(58,102,68,0.15);
+    }
+
+    .role-btn:active {
+      transform: translateY(1px);
+    }
+
+    .role-icon {
+      font-size: 1.5rem;
+      line-height: 1;
+    }
+
+    .role-name {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--bark);
+      letter-spacing: 0.01em;
+    }
+
+    .role-desc {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      color: var(--bark-light);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1.4;
+    }
+
+    .role-btn.active .role-name { color: var(--green); }
+    .role-btn.active .role-desc { color: var(--green-mid); }
+
+    /* ── Balance Cards ─────────────────────────────────────── */
+    .balance-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .balance-card {
+      background: var(--bg-deep);
+      border: 1px solid var(--bark-rule);
+      border-radius: var(--radius-lg);
+      padding: 1.1rem 1.25rem;
+      animation: fadeUp 0.3s ease both;
+    }
+
+    .balance-card-label {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--bark-light);
+      margin-bottom: 0.4rem;
+      display: block;
+    }
+
+    .balance-card-value {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.5rem;
+      color: var(--bark);
+      line-height: 1.15;
+      word-break: break-all;
+    }
+
+    .balance-card-sub {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--bark-light);
+      margin-top: 0.25rem;
+    }
+
+    .balance-card.accent-green {
+      border-color: var(--green-border);
+      background: var(--green-pale);
+    }
+
+    .balance-card.accent-green .balance-card-value {
+      color: var(--green);
+    }
+
+    /* ── Entry Verdict ─────────────────────────────────────── */
+    .verdict-card {
+      padding: 1.5rem;
+      border-radius: var(--radius-xl);
+      border: 2px solid;
+      text-align: center;
+      animation: fadeUp 0.3s ease both;
+      margin-bottom: 0.75rem;
+    }
+
+    .verdict-card.allow {
+      background: var(--green-pale);
+      border-color: var(--green);
+    }
+
+    .verdict-card.deny {
+      background: var(--red-pale);
+      border-color: var(--red-border);
+    }
+
+    .verdict-icon {
+      font-size: 2.25rem;
+      line-height: 1;
+      margin-bottom: 0.5rem;
+    }
+
+    .verdict-label {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.35rem;
+      letter-spacing: 0.03em;
+    }
+
+    .verdict-card.allow .verdict-label { color: var(--green); }
+    .verdict-card.deny  .verdict-label { color: var(--red); }
+
+    .verdict-detail {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      margin-top: 0.4rem;
+      color: var(--bark-mid);
+    }
+
+    /* ── Refresh indicator ─────────────────────────────────── */
+    .refresh-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--bark-light);
+      letter-spacing: 0.05em;
+      margin-top: 0.75rem;
+      padding: 0 0.25rem;
+    }
+
+    .refresh-spinner {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border: 1.5px solid var(--bark-rule);
+      border-top-color: var(--green);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-right: 0.4rem;
+      vertical-align: middle;
+    }
+
+    .refresh-spinner.hidden { display: none; }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ── Role panels — hidden/shown via JS ─────────────────── */
+    .role-panel { display: none; }
+    .role-panel.active { display: block; }
+
+    /* ── Connected wallet strip ────────────────────────────── */
+    .wallet-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-deep);
+      border: 1px solid var(--bark-rule);
+      border-radius: var(--radius);
+      padding: 0.55rem 0.9rem;
+      margin-bottom: 1.25rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--bark-mid);
+    }
+
+    .wallet-strip-address {
+      color: var(--bark);
+      font-weight: 500;
+    }
+
+    @media (max-width: 520px) {
+      .balance-grid { grid-template-columns: 1fr; }
+      .role-selector { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================
+       HEADER
+       ========================================================= -->
+  <header class="site-header">
+    <a class="header-brand" href="../index.html">
+      <div class="header-brand-mark">ST</div>
+      <span class="header-brand-name">TicketToken</span>
+      <span class="header-brand-tag">Sepolia</span>
+    </a>
+    <nav class="site-nav">
+      <a class="nav-link" href="create-wallet.html">Create Wallet</a>
+      <a class="nav-link active" href="check-balance.html">Balance</a>
+      <a class="nav-link" href="purchase-ticket.html">Purchase</a>
+      <a class="nav-link" href="transfer-tokens.html">Transfer</a>
+    </nav>
+  </header>
+
+  <!-- =========================================================
+       MAIN
+       ========================================================= -->
+  <main class="page-wrapper">
+
+    <!-- Page heading -->
+    <div class="page-heading">
+      <span class="page-label">Step 02</span>
+      <h1 class="page-title">Check Balance</h1>
+      <p class="page-subtitle">
+        Select your role below. Each view is tailored to what you actually
+        need to know — not just a raw data dump.
+      </p>
+    </div>
+
+    <!-- ── Role Selector ──────────────────────────────────────── -->
+    <div class="role-selector" role="group" aria-label="Select role">
+      <button class="role-btn active" data-role="attendee" aria-pressed="true">
+        <span class="role-icon">🎟️</span>
+        <span class="role-name">Attendee</span>
+        <span class="role-desc">My wallet</span>
+      </button>
+      <button class="role-btn" data-role="doorman" aria-pressed="false">
+        <span class="role-icon">🚪</span>
+        <span class="role-name">Doorman</span>
+        <span class="role-desc">Verify entry</span>
+      </button>
+      <button class="role-btn" data-role="venue" aria-pressed="false">
+        <span class="role-icon">🏛️</span>
+        <span class="role-name">Venue</span>
+        <span class="role-desc">Inventory</span>
+      </button>
+    </div>
+
+    <!-- Connected wallet strip (shown once MetaMask connects) -->
+    <div class="wallet-strip" id="wallet-strip" style="display:none;">
+      <span>Connected wallet</span>
+      <span class="wallet-strip-address" id="connected-address">—</span>
+    </div>
+
+    <!-- =========================================================
+         ATTENDEE PANEL
+         ========================================================= -->
+    <div class="role-panel active" id="panel-attendee">
+      <div class="panel">
+        <p class="panel-title">Your Wallet Balances</p>
+        <p style="font-size:0.83rem; color:var(--bark-mid); line-height:1.7; margin-bottom:1.25rem;">
+          Showing balances for your connected MetaMask wallet.
+          ETH is shown to 4 decimal places; STKT as whole ticket units.
+        </p>
+        <div class="balance-grid">
+          <div class="balance-card">
+            <span class="balance-card-label">ETH Balance</span>
+            <div class="balance-card-value" id="attendee-eth">—</div>
+            <div class="balance-card-sub">Sepolia testnet ETH</div>
+          </div>
+          <div class="balance-card accent-green">
+            <span class="balance-card-label">STKT Tickets</span>
+            <div class="balance-card-value" id="attendee-stkt">—</div>
+            <div class="balance-card-sub">SETHTicket tokens</div>
+          </div>
+        </div>
+        <div class="refresh-bar">
+          <span>
+            <span class="refresh-spinner hidden" id="attendee-spinner"></span>
+            Auto-refreshes every 15 seconds
+          </span>
+          <span id="attendee-last-updated">Not yet loaded</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         DOORMAN PANEL
+         ========================================================= -->
+    <div class="role-panel" id="panel-doorman">
+      <div class="panel">
+        <p class="panel-title">Entry Verification</p>
+        <p style="font-size:0.83rem; color:var(--bark-mid); line-height:1.7; margin-bottom:1.25rem;">
+          Enter the wallet address of the person requesting entry.
+          A valid entry requires at least one STKT token.
+        </p>
+        <div class="field">
+          <label class="field-label" for="doorman-address-input">Wallet Address to Verify</label>
+          <input
+            class="field-input"
+            type="text"
+            id="doorman-address-input"
+            placeholder="0x…"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+        <button class="btn btn-primary btn-full" id="btn-verify">
+          Verify Entry
+        </button>
+      </div>
+
+      <!-- Verdict card — shown after verification -->
+      <div id="doorman-verdict" style="display:none;">
+        <div class="verdict-card" id="verdict-card">
+          <div class="verdict-icon" id="verdict-icon"></div>
+          <div class="verdict-label" id="verdict-label"></div>
+          <div class="verdict-detail" id="verdict-detail"></div>
+        </div>
+        <div class="data-field">
+          <span class="data-label">Verified Address</span>
+          <div class="data-value">
+            <span id="doorman-verified-address">—</span>
+          </div>
+        </div>
+        <div class="refresh-bar">
+          <span>
+            <span class="refresh-spinner hidden" id="doorman-spinner"></span>
+            Auto-refreshes every 15 seconds
+          </span>
+          <span id="doorman-last-updated">Not yet loaded</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         VENUE PANEL
+         ========================================================= -->
+    <div class="role-panel" id="panel-venue">
+      <div class="panel">
+        <p class="panel-title">Contract Inventory & Revenue</p>
+        <p style="font-size:0.83rem; color:var(--bark-mid); line-height:1.7; margin-bottom:1.25rem;">
+          Live view of remaining ticket supply held by the contract
+          and total ETH accumulated from ticket sales.
+        </p>
+        <div class="balance-grid">
+          <div class="balance-card accent-green">
+            <span class="balance-card-label">Tickets Remaining</span>
+            <div class="balance-card-value" id="venue-inventory">—</div>
+            <div class="balance-card-sub">STKT held by contract</div>
+          </div>
+          <div class="balance-card">
+            <span class="balance-card-label">ETH in Contract</span>
+            <div class="balance-card-value" id="venue-eth">—</div>
+            <div class="balance-card-sub">Accumulated from sales</div>
+          </div>
+        </div>
+        <div class="data-field" style="margin-top:0.5rem;">
+          <span class="data-label">Contract Address</span>
+          <div class="data-value">
+            <span id="venue-contract-address">—</span>
+          </div>
+        </div>
+        <div class="refresh-bar">
+          <span>
+            <span class="refresh-spinner hidden" id="venue-spinner"></span>
+            Auto-refreshes every 15 seconds
+          </span>
+          <span id="venue-last-updated">Not yet loaded</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Status Message ─────────────────────────────────────── -->
+    <p class="status-message" id="status-msg"></p>
+
+  </main>
+
+  <!-- =========================================================
+       FOOTER
+       ========================================================= -->
+  <footer class="site-footer">
+    <span class="footer-text">TicketToken DApp — University Project</span>
+    <div class="footer-network">
+      <span class="network-dot"></span>
+      <span>Sepolia Testnet</span>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       SCRIPTS
+       ========================================================= -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+
+  <script type="module">
+    import { displayError, displaySuccess, formatAddress } from "../js/utils.js";
+    import { CONTRACT_ADDRESS }                            from "../js/config.js";
+    import {
+      fetchAttendeeBalances,
+      fetchDoormanVerification,
+      fetchVenueBalances,
+      validateAddress,
+      startAutoRefresh,
+      stopAutoRefresh,
+      pauseAutoRefresh,
+      resumeAutoRefresh,
+    } from "../js/balance.js";
+
+    // -----------------------------------------------------------------------
+    //  State
+    // -----------------------------------------------------------------------
+    let activeRole      = "attendee";
+    let doormanAddress  = null; // last validated address — used by auto-refresh
+
+    // -----------------------------------------------------------------------
+    //  DOM refs
+    // -----------------------------------------------------------------------
+    const roleBtns              = document.querySelectorAll(".role-btn");
+    const panels                = {
+      attendee: document.getElementById("panel-attendee"),
+      doorman:  document.getElementById("panel-doorman"),
+      venue:    document.getElementById("panel-venue"),
+    };
+    const walletStrip           = document.getElementById("wallet-strip");
+    const connectedAddressEl    = document.getElementById("connected-address");
+    const doormanInput          = document.getElementById("doorman-address-input");
+    const btnVerify             = document.getElementById("btn-verify");
+    const doormanVerdict        = document.getElementById("doorman-verdict");
+
+    // -----------------------------------------------------------------------
+    //  Helpers
+    // -----------------------------------------------------------------------
+    function clearStatus() {
+      const el = document.getElementById("status-msg");
+      if (!el) return;
+      el.style.display = "none";
+      el.textContent   = "";
+      el.className     = "status-message";
+    }
+
+    function now() {
+      return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    function setSpinner(id, active) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.toggle("hidden", !active);
+    }
+
+    function setLastUpdated(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+
+    // -----------------------------------------------------------------------
+    //  Role switching — re-renders UI instantly, resets auto-refresh
+    // -----------------------------------------------------------------------
+    function switchRole(role) {
+      if (role === activeRole) return;
+      activeRole = role;
+
+      // Update button states
+      roleBtns.forEach(btn => {
+        const isActive = btn.dataset.role === role;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+      });
+
+      // Show correct panel
+      Object.entries(panels).forEach(([key, panel]) => {
+        panel.classList.toggle("active", key === role);
+      });
+
+      clearStatus();
+
+      // Stop previous role's interval and start new one
+      stopAutoRefresh();
+      doormanAddress = null; // reset doorman state on role switch
+
+      // Auto-start attendee and venue immediately on role switch
+      // Doorman only starts after the user submits an address
+      if (role === "attendee") startAttendeeRefresh();
+      if (role === "venue")    startVenueRefresh();
+    }
+
+    roleBtns.forEach(btn => {
+      btn.addEventListener("click", () => switchRole(btn.dataset.role));
+    });
+
+    // -----------------------------------------------------------------------
+    //  ATTENDEE — fetch & render
+    // -----------------------------------------------------------------------
+    function renderAttendee(data) {
+      document.getElementById("attendee-eth").textContent  = data.ethBalance;
+      document.getElementById("attendee-stkt").textContent = data.tokenBalance;
+      setLastUpdated("attendee-last-updated", `Updated ${now()}`);
+      setSpinner("attendee-spinner", false);
+
+      // Show connected wallet strip
+      connectedAddressEl.textContent = formatAddress(data.address);
+      walletStrip.style.display      = "flex";
+
+      clearStatus();
+    }
+
+    function startAttendeeRefresh() {
+      setSpinner("attendee-spinner", true);
+      startAutoRefresh(
+        fetchAttendeeBalances,
+        (data) => renderAttendee(data),
+        (msg)  => {
+          setSpinner("attendee-spinner", false);
+          setLastUpdated("attendee-last-updated", "Failed");
+          displayError("status-msg", msg);
+        }
+      );
+    }
+
+    // -----------------------------------------------------------------------
+    //  DOORMAN — verify address on button click, then auto-refresh
+    // -----------------------------------------------------------------------
+    async function runDoormanVerification(address) {
+      setSpinner("doorman-spinner", true);
+      doormanAddress = address;
+
+      try {
+        const data = await fetchDoormanVerification(address);
+        renderDoorman(data);
+      } catch (err) {
+        setSpinner("doorman-spinner", false);
+        setLastUpdated("doorman-last-updated", "Failed");
+        displayError("status-msg", err.message || "Verification failed. Please try again.");
+      }
+    }
+
+    function renderDoorman(data) {
+      doormanVerdict.style.display = "block";
+
+      // Verdict card
+      const card   = document.getElementById("verdict-card");
+      const icon   = document.getElementById("verdict-icon");
+      const label  = document.getElementById("verdict-label");
+      const detail = document.getElementById("verdict-detail");
+
+      if (data.entryAllowed) {
+        card.className   = "verdict-card allow";
+        icon.textContent = "✅";
+        label.textContent = "VALID ENTRY";
+        detail.textContent = `Holds ${data.tokenBalance} STKT ticket(s)`;
+      } else {
+        card.className   = "verdict-card deny";
+        icon.textContent = "🚫";
+        label.textContent = "DENY ENTRY";
+        detail.textContent = "No STKT tickets held by this address";
+      }
+
+      document.getElementById("doorman-verified-address").textContent = data.address;
+
+      // Show wallet strip
+      connectedAddressEl.textContent = formatAddress(data.address);
+      walletStrip.style.display      = "flex";
+
+      setLastUpdated("doorman-last-updated", `Updated ${now()}`);
+      setSpinner("doorman-spinner", false);
+      clearStatus();
+    }
+
+    btnVerify.addEventListener("click", async () => {
+      clearStatus();
+      stopAutoRefresh();
+
+      const raw = doormanInput.value.trim();
+
+      if (!raw) {
+        displayError("status-msg", "Please enter a wallet address to verify.");
+        return;
+      }
+
+      if (!validateAddress(raw)) {
+        displayError("status-msg",
+          "Invalid Ethereum address format. " +
+          "Addresses must be 42 characters starting with 0x."
+        );
+        return;
+      }
+
+      await runDoormanVerification(raw);
+
+      // Start auto-refresh for the same address
+      startAutoRefresh(
+        () => fetchDoormanVerification(doormanAddress),
+        (data) => renderDoorman(data),
+        (msg)  => {
+          setSpinner("doorman-spinner", false);
+          setLastUpdated("doorman-last-updated", "Failed");
+          displayError("status-msg", msg);
+        }
+      );
+    });
+
+    // -----------------------------------------------------------------------
+    //  VENUE — fetch & render
+    // -----------------------------------------------------------------------
+    function renderVenue(data) {
+      document.getElementById("venue-inventory").textContent      = data.ticketInventory;
+      document.getElementById("venue-eth").textContent            = data.ethHeld;
+      document.getElementById("venue-contract-address").textContent = formatAddress(data.contractAddress);
+      setLastUpdated("venue-last-updated", `Updated ${now()}`);
+      setSpinner("venue-spinner", false);
+
+      walletStrip.style.display = "flex";
+      clearStatus();
+    }
+
+    function startVenueRefresh() {
+      setSpinner("venue-spinner", true);
+      startAutoRefresh(
+        fetchVenueBalances,
+        (data) => renderVenue(data),
+        (msg)  => {
+          setSpinner("venue-spinner", false);
+          setLastUpdated("venue-last-updated", "Failed");
+          displayError("status-msg", msg);
+        }
+      );
+    }
+
+    // -----------------------------------------------------------------------
+    //  Stop refresh on page unload — clean up intervals
+    // -----------------------------------------------------------------------
+    window.addEventListener("beforeunload", stopAutoRefresh);
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        pauseAutoRefresh();
+      } else {
+        resumeAutoRefresh();
+      }
+    });
+
+    // -----------------------------------------------------------------------
+    //  Initialise — start attendee role on page load
+    // -----------------------------------------------------------------------
+    document.getElementById("venue-contract-address").textContent =
+      formatAddress(CONTRACT_ADDRESS);
+
+    startAttendeeRefresh();
+  </script>
+
+</body>
+</html>

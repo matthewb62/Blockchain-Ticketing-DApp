@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Purchase Tickets — TicketToken DApp</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    /* ── Price display ──────────────────────────────────────── */
+    .price-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--green-pale);
+      border: 1px solid var(--green-border);
+      border-left: 4px solid var(--green);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.4rem;
+      margin-bottom: 1.5rem;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    .price-banner-label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--green);
+      margin-bottom: 0.2rem;
+      display: block;
+    }
+
+    .price-banner-value {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.6rem;
+      color: var(--green);
+      line-height: 1.1;
+    }
+
+    .price-banner-sub {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--bark-mid);
+      margin-top: 0.2rem;
+    }
+
+    .price-loading {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--bark-light);
+      animation: pulse-opacity 1.2s ease infinite;
+    }
+
+    @keyframes pulse-opacity {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.35; }
+    }
+
+    /* ── Quantity selector ──────────────────────────────────── */
+    .qty-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .qty-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--bark-rule);
+      background: var(--bg-deep);
+      color: var(--bark-mid);
+      font-size: 1.2rem;
+      font-family: var(--font-body);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background var(--transition), border-color var(--transition),
+                  color var(--transition);
+      line-height: 1;
+      padding: 0;
+    }
+
+    .qty-btn:hover:not(:disabled) {
+      border-color: var(--green);
+      color: var(--green);
+      background: var(--green-pale);
+    }
+
+    .qty-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .qty-display {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 2rem;
+      color: var(--bark);
+      min-width: 2.5rem;
+      text-align: center;
+      line-height: 1;
+    }
+
+    .qty-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--bark-light);
+      letter-spacing: 0.08em;
+    }
+
+    /* ── Total cost strip ───────────────────────────────────── */
+    .total-strip {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 0.9rem 1.1rem;
+      background: var(--bg-deep);
+      border: 1px solid var(--bark-rule);
+      border-radius: var(--radius);
+      margin-bottom: 1.35rem;
+    }
+
+    .total-strip-label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--bark-mid);
+    }
+
+    .total-strip-value {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.25rem;
+      color: var(--bark);
+      transition: color 0.2s ease;
+    }
+
+    .total-strip-value.updating {
+      color: var(--bark-light);
+    }
+
+    /* ── Transaction state card ─────────────────────────────── */
+    .tx-state-card {
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--bark-rule);
+      padding: 1.25rem 1.4rem;
+      margin-top: 1.25rem;
+      animation: fadeUp 0.3s ease both;
+      display: none;
+    }
+
+    .tx-state-card.visible {
+      display: block;
+    }
+
+    .tx-state-card.state-pending {
+      background: var(--terra-pale);
+      border-color: var(--terra-border);
+    }
+
+    .tx-state-card.state-confirmed {
+      background: var(--green-pale);
+      border-color: var(--green-border);
+    }
+
+    .tx-state-card.state-failed {
+      background: var(--red-pale);
+      border-color: var(--red-border);
+    }
+
+    .tx-state-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .tx-state-card.state-pending   .tx-state-title { color: var(--terra); }
+    .tx-state-card.state-confirmed .tx-state-title { color: var(--green); }
+    .tx-state-card.state-failed    .tx-state-title { color: var(--red); }
+
+    .tx-state-body {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--bark-mid);
+      line-height: 1.7;
+    }
+
+    .tx-hash-link {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--green);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      word-break: break-all;
+    }
+
+    .tx-hash-link:hover {
+      color: var(--green-mid);
+    }
+
+    .tx-new-balance {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.35rem;
+      color: var(--green);
+      margin-top: 0.6rem;
+    }
+
+    /* Pending spinner */
+    .tx-spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--terra-border);
+      border-top-color: var(--terra);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ── Button states ───────────────────────────────────────── */
+    #btn-buy {
+      margin-top: 0.25rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ── Max ticket note ─────────────────────────────────────── */
+    .qty-cap-note {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--bark-light);
+      letter-spacing: 0.04em;
+      margin-bottom: 1.1rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================
+       HEADER
+       ========================================================= -->
+  <header class="site-header">
+    <a class="header-brand" href="../index.html">
+      <div class="header-brand-mark">ST</div>
+      <span class="header-brand-name">TicketToken</span>
+      <span class="header-brand-tag">Sepolia</span>
+    </a>
+    <nav class="site-nav">
+      <a class="nav-link" href="create-wallet.html">Create Wallet</a>
+      <a class="nav-link" href="check-balance.html">Balance</a>
+      <a class="nav-link active" href="purchase-ticket.html">Purchase</a>
+      <a class="nav-link" href="transfer-tokens.html">Transfer</a>
+    </nav>
+  </header>
+
+  <!-- =========================================================
+       MAIN
+       ========================================================= -->
+  <main class="page-wrapper">
+
+    <!-- Page heading -->
+    <div class="page-heading">
+      <span class="page-label">Step 03</span>
+      <h1 class="page-title">Purchase Tickets</h1>
+      <p class="page-subtitle">
+        Buy STKT tickets directly from the contract. MetaMask will ask
+        you to confirm the transaction before anything is sent.
+      </p>
+    </div>
+
+    <!-- ── Live ticket price banner ───────────────────────────── -->
+    <div class="price-banner" id="price-banner">
+      <div>
+        <span class="price-banner-label">Price per ticket</span>
+        <div class="price-banner-value" id="price-display">
+          <span class="price-loading">Fetching price…</span>
+        </div>
+        <div class="price-banner-sub" id="price-wei-sub" style="display:none;"></div>
+      </div>
+      <div style="font-size:1.75rem; opacity:0.4;">🎟️</div>
+    </div>
+
+    <!-- ── Purchase form ─────────────────────────────────────── -->
+    <div class="panel">
+      <p class="panel-title">Select Quantity</p>
+
+      <!-- Quantity stepper -->
+      <div class="qty-row" aria-label="Ticket quantity">
+        <button class="qty-btn" id="btn-qty-down" aria-label="Decrease quantity" disabled>−</button>
+        <div>
+          <div class="qty-display" id="qty-display" aria-live="polite">1</div>
+          <div class="qty-label">ticket(s)</div>
+        </div>
+        <button class="qty-btn" id="btn-qty-up" aria-label="Increase quantity">+</button>
+      </div>
+
+      <p class="qty-cap-note">Maximum 10 tickets per transaction (contract limit)</p>
+
+      <!-- Live total cost -->
+      <div class="total-strip">
+        <span class="total-strip-label">Total cost</span>
+        <span class="total-strip-value" id="total-display">—</span>
+      </div>
+
+      <!-- Buy button — manages its own state labels -->
+      <button class="btn btn-primary btn-full" id="btn-buy" disabled>
+        Buy Tickets
+      </button>
+    </div>
+
+    <!-- ── Transaction state card (hidden until a tx is submitted) ── -->
+    <div class="tx-state-card" id="tx-state-card">
+      <div class="tx-state-title">
+        <span id="tx-state-spinner-slot"></span>
+        <span id="tx-state-title-text"></span>
+      </div>
+      <div class="tx-state-body" id="tx-state-body"></div>
+    </div>
+
+    <!-- ── Status message ─────────────────────────────────────── -->
+    <p class="status-message" id="status-msg"></p>
+
+  </main>
+
+  <!-- =========================================================
+       FOOTER
+       ========================================================= -->
+  <footer class="site-footer">
+    <span class="footer-text">TicketToken DApp — University Project</span>
+    <div class="footer-network">
+      <span class="network-dot"></span>
+      <span>Sepolia Testnet</span>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       SCRIPTS
+       ========================================================= -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+
+  <script type="module">
+    import { displayError, displaySuccess, getEtherscanLink } from "../js/utils.js";
+    import { formatTicketPrice }                              from "../js/config.js";
+    import {
+      fetchTicketPrice,
+      fetchContractTokenBalance,
+      purchaseTickets,
+    } from "../js/purchase.js";
+
+    // -----------------------------------------------------------------------
+    //  State
+    // -----------------------------------------------------------------------
+    const MIN_QTY     = 1;
+    const MAX_QTY     = 10;
+
+    let quantity      = 1;          // current selected quantity
+    let priceWei      = null;       // live BigInt price from contract (null = not loaded)
+    let txInProgress  = false;      // prevents double-submission
+
+    // -----------------------------------------------------------------------
+    //  DOM refs
+    // -----------------------------------------------------------------------
+    const btnQtyDown    = document.getElementById("btn-qty-down");
+    const btnQtyUp      = document.getElementById("btn-qty-up");
+    const qtyDisplay    = document.getElementById("qty-display");
+    const totalDisplay  = document.getElementById("total-display");
+    const priceDisplay  = document.getElementById("price-display");
+    const priceWeiSub   = document.getElementById("price-wei-sub");
+    const btnBuy        = document.getElementById("btn-buy");
+    const txCard        = document.getElementById("tx-state-card");
+    const txTitle       = document.getElementById("tx-state-title-text");
+    const txBody        = document.getElementById("tx-state-body");
+    const txSpinnerSlot = document.getElementById("tx-state-spinner-slot");
+
+    // -----------------------------------------------------------------------
+    //  Helpers
+    // -----------------------------------------------------------------------
+    function clearStatus() {
+      const el = document.getElementById("status-msg");
+      if (!el) return;
+      el.style.display = "none";
+      el.textContent   = "";
+      el.className     = "status-message";
+    }
+
+    function formatEthFull(weiBigInt) {
+      // 4 decimal places for display
+      const full = ethers.formatEther(weiBigInt);
+      const [int, dec = ""] = full.split(".");
+      return `${int}.${(dec + "0000").slice(0, 4)} ETH`;
+    }
+
+    // -----------------------------------------------------------------------
+    //  Quantity stepper
+    // -----------------------------------------------------------------------
+    function updateQuantityUI() {
+      qtyDisplay.textContent  = quantity;
+      btnQtyDown.disabled     = quantity <= MIN_QTY;
+      btnQtyUp.disabled       = quantity >= MAX_QTY;
+      updateTotalCost();
+    }
+
+    function updateTotalCost() {
+      if (priceWei === null) {
+        totalDisplay.textContent = "—";
+        return;
+      }
+      const total = priceWei * BigInt(quantity);
+
+      // Brief flash to signal the value changed
+      totalDisplay.classList.add("updating");
+      requestAnimationFrame(() => {
+        totalDisplay.textContent = formatEthFull(total);
+        totalDisplay.classList.remove("updating");
+      });
+    }
+
+    btnQtyDown.addEventListener("click", () => {
+      if (quantity > MIN_QTY) { quantity--; updateQuantityUI(); }
+    });
+
+    btnQtyUp.addEventListener("click", () => {
+      if (quantity < MAX_QTY) { quantity++; updateQuantityUI(); }
+    });
+
+    // -----------------------------------------------------------------------
+    //  Load live ticket price on page load
+    //  This is purely for display — the actual price is re-fetched inside
+    //  purchaseTickets() immediately before the transaction is built.
+    // -----------------------------------------------------------------------
+    async function loadTicketPrice() {
+      try {
+        priceWei = await fetchTicketPrice();
+
+        // Update price banner
+        priceDisplay.innerHTML  = "";
+        priceDisplay.textContent = formatTicketPrice(priceWei);
+        priceWeiSub.textContent  = `${priceWei.toString()} wei`;
+        priceWeiSub.style.display = "block";
+
+        // Enable buy button now that we have a price
+        btnBuy.disabled = false;
+        updateTotalCost();
+
+      } catch (err) {
+        priceDisplay.innerHTML = "";
+        priceDisplay.textContent = "Price unavailable";
+        displayError("status-msg",
+          "Could not fetch the ticket price from the contract. " +
+          "Please ensure MetaMask is installed and connected to Sepolia, then refresh."
+        );
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    //  Transaction state machine
+    //  Called by purchaseTickets() via onStateChange callback.
+    //  Each state maps to a distinct UI configuration.
+    // -----------------------------------------------------------------------
+    function onStateChange({ state, txHash, receipt, newBalance, message }) {
+      // Always clear previous status message when state changes
+      clearStatus();
+      hideTxCard();
+
+      switch (state) {
+
+        case "awaiting-approval":
+          // MetaMask popup is open — disable buy, update button label
+          setBuyButton("disabled", "Waiting for approval…");
+          txInProgress = true;
+          break;
+
+        case "pending":
+          // Transaction submitted to the network — show hash as Etherscan link
+          setBuyButton("disabled", "Transaction pending…");
+          showTxCard("state-pending", "⏳ Transaction Pending", `
+            Your transaction has been submitted to Sepolia and is waiting
+            to be included in a block.<br><br>
+            <strong>Transaction hash:</strong><br>
+            <a class="tx-hash-link"
+               href="${getEtherscanLink(txHash)}"
+               target="_blank"
+               rel="noopener noreferrer"
+            >${txHash}</a>
+          `, true); // true = show spinner
+          break;
+
+        case "confirmed":
+          // On-chain confirmation received
+          setBuyButton("enabled", "Buy Tickets");
+          txInProgress = false;
+          showTxCard("state-confirmed", "✅ Purchase Confirmed", `
+            Your tickets have been issued successfully.<br><br>
+            <strong>Your new STKT balance:</strong>
+            <div class="tx-new-balance">${newBalance} STKT</div>
+            <br>
+            <a class="tx-hash-link"
+               href="${getEtherscanLink(txHash)}"
+               target="_blank"
+               rel="noopener noreferrer"
+            >View on Sepolia Etherscan ↗</a>
+          `);
+
+          // Refresh displayed price after purchase in case price changed
+          loadTicketPrice();
+          break;
+
+        case "failed":
+          // Any failure — human-readable message, never raw error
+          setBuyButton("enabled", "Buy Tickets");
+          txInProgress = false;
+          displayError("status-msg", message);
+          break;
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    //  TX card helpers
+    // -----------------------------------------------------------------------
+    function showTxCard(stateClass, titleText, bodyHtml, showSpinner = false) {
+      txCard.className = `tx-state-card visible ${stateClass}`;
+      txTitle.textContent = titleText;
+      txBody.innerHTML    = bodyHtml;
+
+      // Spinner only in pending state
+      txSpinnerSlot.innerHTML = showSpinner
+        ? '<span class="tx-spinner"></span>'
+        : "";
+    }
+
+    function hideTxCard() {
+      txCard.className    = "tx-state-card";
+      txBody.innerHTML    = "";
+      txTitle.textContent = "";
+      txSpinnerSlot.innerHTML = "";
+    }
+
+    // -----------------------------------------------------------------------
+    //  Buy button state helper
+    // -----------------------------------------------------------------------
+    function setBuyButton(mode, label) {
+      btnBuy.textContent = label;
+      btnBuy.disabled    = mode === "disabled";
+    }
+
+    // -----------------------------------------------------------------------
+    //  Buy button click handler
+    // -----------------------------------------------------------------------
+    btnBuy.addEventListener("click", async () => {
+      if (txInProgress) return; // guard against double-click during state change
+      clearStatus();
+      hideTxCard();
+
+      // purchaseTickets() handles the full flow and calls onStateChange()
+      // at each transition. The function never throws — all errors are
+      // routed through onStateChange({ state: "failed", message }).
+      await purchaseTickets(quantity, onStateChange);
+    });
+
+    // -----------------------------------------------------------------------
+    //  Initialise
+    // -----------------------------------------------------------------------
+    updateQuantityUI();  // set initial stepper state
+    loadTicketPrice();   // fetch live price immediately on page load
+  </script>
+
+</body>
+</html>

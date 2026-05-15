@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Wallet — TicketToken DApp</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+
+  <!-- =========================================================
+       HEADER
+       ========================================================= -->
+  <header class="site-header">
+    <a class="header-brand" href="../index.html">
+      <div class="header-brand-mark">ST</div>
+      <span class="header-brand-name">TicketToken</span>
+      <span class="header-brand-tag">Sepolia</span>
+    </a>
+    <nav class="site-nav">
+      <a class="nav-link active" href="create-wallet.html">Create Wallet</a>
+      <a class="nav-link" href="check-balance.html">Balance</a>
+      <a class="nav-link" href="purchase-ticket.html">Purchase</a>
+      <a class="nav-link" href="transfer-tokens.html">Transfer</a>
+    </nav>
+  </header>
+
+  <!-- =========================================================
+       MAIN
+       ========================================================= -->
+  <main class="page-wrapper">
+
+    <!-- Page heading -->
+    <div class="page-heading">
+      <span class="page-label">Step 01</span>
+      <h1 class="page-title">Create Wallet</h1>
+      <p class="page-subtitle">
+        Generate a fresh Ethereum keypair locally in your browser.
+        Nothing is sent to any server.
+      </p>
+    </div>
+
+    <!-- ── Security Warning ───────────────────────────────────── -->
+    <div class="warning-banner" role="alert" aria-label="Security warning">
+      <p class="warning-banner-title">⚠ Security Warning — Read Before Proceeding</p>
+      <p>
+        Your <strong>private key grants full control</strong> of this wallet and any
+        funds or tokens it holds. Anyone who obtains it can drain your account
+        instantly and irreversibly.
+      </p>
+      <p>
+        <strong>Never share your private key</strong> with anyone, including support
+        staff, websites, or applications. Store it <strong>offline only</strong> —
+        on paper or an air-gapped device — immediately after generation.
+      </p>
+      <p>
+        The encrypted keystore file is the safer storage option. Choose a
+        <strong>strong, unique password</strong> and do not store it in the same
+        location as the keystore file.
+      </p>
+    </div>
+
+    <!-- ── Generate ───────────────────────────────────────────── -->
+    <div class="panel">
+      <p class="panel-title">Generate Keypair</p>
+
+      <p style="font-size:0.85rem; color:var(--bark-mid); line-height:1.75; margin-bottom:1.35rem;">
+        Click the button below to generate a cryptographically random Ethereum wallet.
+        Generation happens entirely in your browser using the ethers.js library —
+        no data leaves your device.
+      </p>
+
+      <button class="btn btn-primary btn-full" id="btn-generate">
+        Generate Wallet
+      </button>
+    </div>
+
+    <!-- ── Wallet Output (hidden until generation) ────────────── -->
+    <div class="panel" id="wallet-output" style="display:none;">
+      <p class="panel-title">Generated Wallet</p>
+
+      <div class="data-field">
+        <span class="data-label">Wallet Address</span>
+        <div class="data-value" style="position:relative;">
+          <span id="address-text">—</span>
+          <button class="data-copy-btn" id="btn-copy-address">Copy</button>
+        </div>
+      </div>
+
+      <div class="data-field">
+        <span class="data-label">
+          Private Key
+          <span style="color:var(--red); font-size:0.58rem; margin-left:0.4rem;">— SENSITIVE</span>
+        </span>
+        <div class="data-value highlight" style="position:relative;">
+          <span id="privkey-text">—</span>
+          <button class="data-copy-btn" id="btn-copy-privkey">Copy</button>
+        </div>
+      </div>
+
+      <p style="font-size:0.72rem; color:var(--terra); line-height:1.65; margin-top:-0.25rem; margin-bottom:1.35rem;">
+        Record this private key offline now. It cannot be recovered if lost.
+      </p>
+
+      <hr class="divider" />
+
+      <!-- ── Download Keystore ──────────────────────────────── -->
+      <p class="panel-title" style="margin-top:0.25rem;">Download Encrypted Keystore</p>
+
+      <p style="font-size:0.85rem; color:var(--bark-mid); line-height:1.75; margin-bottom:1.35rem;">
+        Enter a strong password to encrypt your wallet as a JSON keystore file.
+        This file can restore your wallet — keep it safe and
+        <strong style="color:var(--bark); font-weight:500;">never store the password alongside it</strong>.
+      </p>
+
+      <div class="field">
+        <label class="field-label" for="keystore-password">Encryption Password</label>
+        <input
+          class="field-input"
+          type="password"
+          id="keystore-password"
+          placeholder="Enter a strong password…"
+          autocomplete="new-password"
+        />
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="keystore-confirm">Confirm Password</label>
+        <input
+          class="field-input"
+          type="password"
+          id="keystore-confirm"
+          placeholder="Re-enter password…"
+          autocomplete="new-password"
+        />
+      </div>
+
+      <button class="btn btn-ghost btn-full" id="btn-download" disabled>
+        Download Keystore File
+      </button>
+    </div>
+
+    <!-- ── Status Message ─────────────────────────────────────── -->
+    <p class="status-message" id="status-msg"></p>
+
+  </main>
+
+  <!-- =========================================================
+       FOOTER
+       ========================================================= -->
+  <footer class="site-footer">
+    <span class="footer-text">TicketToken DApp — University Project</span>
+    <div class="footer-network">
+      <span class="network-dot"></span>
+      <span>Sepolia Testnet</span>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       SCRIPTS
+       ethers.js via CDN must load before the module script so
+       the ethers global is available when wallet.js executes.
+       ========================================================= -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+
+  <!--
+    type="module" enables ES module imports (import/export).
+    Live Server serves from http://127.0.0.1:5500 — all files share the same
+    origin, so relative imports satisfy the browser's same-origin policy with
+    no CORS issues.
+  -->
+  <script type="module">
+    // Import shared display helpers from utils.js — single source of truth,
+    // no duplication of logic across pages.
+    import { displayError, displaySuccess } from "../js/utils.js";
+
+    // -----------------------------------------------------------------------
+    //  State
+    // -----------------------------------------------------------------------
+    let currentWallet = null; // holds the ethers.Wallet instance after generation
+
+    // -----------------------------------------------------------------------
+    //  DOM refs
+    // -----------------------------------------------------------------------
+    const btnGenerate    = document.getElementById("btn-generate");
+    const btnDownload    = document.getElementById("btn-download");
+    const btnCopyAddress = document.getElementById("btn-copy-address");
+    const btnCopyPrivkey = document.getElementById("btn-copy-privkey");
+    const walletOutput   = document.getElementById("wallet-output");
+    const addressText    = document.getElementById("address-text");
+    const privkeyText    = document.getElementById("privkey-text");
+    const pwdInput       = document.getElementById("keystore-password");
+    const pwdConfirm     = document.getElementById("keystore-confirm");
+
+    // Enable download button only when both password fields are non-empty
+    // and a wallet has been generated
+    function updateDownloadBtn() {
+      btnDownload.disabled =
+        !currentWallet ||
+        pwdInput.value.length === 0 ||
+        pwdConfirm.value.length === 0;
+    }
+
+    pwdInput.addEventListener("input",   updateDownloadBtn);
+    pwdConfirm.addEventListener("input", updateDownloadBtn);
+
+    // -----------------------------------------------------------------------
+    //  Helpers
+    // -----------------------------------------------------------------------
+    function clearStatus() {
+      const el = document.getElementById("status-msg");
+      if (!el) return;
+      el.style.display = "none";
+      el.textContent   = "";
+      el.className     = "status-message";
+    }
+
+    async function copyToClipboard(text, btn) {
+      try {
+        await navigator.clipboard.writeText(text);
+        const original = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = original; }, 1500);
+      } catch {
+        displayError("status-msg",
+          "Clipboard access denied. Please copy the value manually."
+        );
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    //  Generate Wallet
+    // -----------------------------------------------------------------------
+    btnGenerate.addEventListener("click", () => {
+      clearStatus();
+
+      try {
+        // ethers.Wallet.createRandom() uses the browser's crypto.getRandomValues
+        currentWallet = ethers.Wallet.createRandom();
+
+        // Reveal output panel
+        walletOutput.style.display = "block";
+        // Restart panel animation on re-generation
+        walletOutput.style.animation = "none";
+        void walletOutput.offsetWidth;
+        walletOutput.style.animation = "";
+
+        // Populate display fields
+        addressText.textContent = currentWallet.address;
+        privkeyText.textContent = currentWallet.privateKey;
+
+        // Animate values revealing
+        [addressText, privkeyText].forEach(el => {
+          el.classList.remove("data-reveal");
+          void el.offsetWidth; // reflow to restart animation
+          el.classList.add("data-reveal");
+        });
+
+        // Reset password fields and download state on re-generation
+        pwdInput.value   = "";
+        pwdConfirm.value = "";
+        updateDownloadBtn();
+
+        // Scroll output into view
+        walletOutput.scrollIntoView({ behavior: "smooth", block: "start" });
+
+        displaySuccess("status-msg",
+          "Wallet generated successfully. " +
+          "Record your private key offline before closing this page."
+        );
+
+      } catch (err) {
+        // ethers.Wallet.createRandom() should never fail in a modern browser,
+        // but handle defensively
+        displayError("status-msg",
+          "Failed to generate wallet. Please ensure your browser supports " +
+          "the Web Crypto API and try again."
+        );
+        console.error("[create-wallet] generation error:", err);
+      }
+    });
+
+    // -----------------------------------------------------------------------
+    //  Copy Buttons
+    // -----------------------------------------------------------------------
+    btnCopyAddress.addEventListener("click", () => {
+      if (currentWallet) copyToClipboard(currentWallet.address, btnCopyAddress);
+    });
+
+    btnCopyPrivkey.addEventListener("click", () => {
+      if (currentWallet) copyToClipboard(currentWallet.privateKey, btnCopyPrivkey);
+    });
+
+    // -----------------------------------------------------------------------
+    //  Download Keystore
+    // -----------------------------------------------------------------------
+    btnDownload.addEventListener("click", async () => {
+      clearStatus();
+
+      if (!currentWallet) {
+        displayError("status-msg",
+          "No wallet generated yet. Please generate a wallet first."
+        );
+        return;
+      }
+
+      const password = pwdInput.value;
+      const confirm  = pwdConfirm.value;
+
+      if (password !== confirm) {
+        displayError("status-msg",
+          "Passwords do not match. Please re-enter and try again."
+        );
+        return;
+      }
+
+      if (password.length < 8) {
+        displayError("status-msg",
+          "Password must be at least 8 characters. " +
+          "Choose a stronger password to protect your keystore."
+        );
+        return;
+      }
+
+      // Disable and show progress — ethers.encrypt() is intentionally slow
+      // (scrypt key derivation function) so the user needs feedback
+      btnDownload.disabled     = true;
+      btnDownload.textContent  = "Encrypting…";
+
+      try {
+        // ethers.Wallet.encrypt() returns a JSON keystore string (EIP-55 format)
+        const keystoreJson = await currentWallet.encrypt(password);
+
+        // Filename uses the first 8 hex chars of the address (without 0x prefix)
+        const addressShort = currentWallet.address.slice(2, 10).toLowerCase();
+        const filename     = `keystore-${addressShort}.json`;
+
+        // Trigger browser file download
+        const blob = new Blob([keystoreJson], { type: "application/json" });
+        const url  = URL.createObjectURL(blob);
+        const a    = document.createElement("a");
+        a.href     = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        displaySuccess("status-msg",
+          `Keystore saved as "${filename}". ` +
+          `Store this file and your password in separate secure locations. ` +
+          `Do not store your password alongside this file.`
+        );
+
+      } catch (err) {
+        displayError("status-msg",
+          "Keystore encryption failed. Please try again with a different password."
+        );
+        console.error("[create-wallet] encrypt error:", err);
+      } finally {
+        btnDownload.textContent = "Download Keystore File";
+        updateDownloadBtn(); // re-evaluate disabled state correctly
+      }
+    });
+  </script>
+
+</body>
+</html>
